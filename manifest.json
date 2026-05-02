@@ -1,0 +1,43 @@
+{
+  "name": "FitPlan AI - Tu Entrenador Personal",
+  "short_name": "FitPlan AI",
+  "description": "Plan personalizado de ejercicios, nutrición y mejora física con inteligencia artificial",
+  "start_url": "/index.html",
+  "display": "standalone",
+  "background_color": "#0a0a0f",
+  "theme_color": "#0a0a0f",
+  "orientation": "portrait",
+  "lang": "es",
+  "categories": ["health", "fitness", "lifestyle"],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "screenshots": [],
+  "shortcuts": [
+    {
+      "name": "Ver mi plan",
+      "short_name": "Mi Plan",
+      "description": "Accede directamente a tu plan de entrenamiento",
+      "url": "/index.html#plan",
+      "icons": [{ "src": "icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Coach IA",
+      "short_name": "Coach",
+      "description": "Habla con tu coach de inteligencia artificial",
+      "url": "/index.html#chat",
+      "icons": [{ "src": "icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0a0a0f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FitPlan AI">
+<meta name="description" content="Tu plan personalizado de fitness, nutrición y salud con IA">
+<link rel="manifest" href="manifest.json">
+<title>FitPlan AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --bg2: #111118;
+    --bg3: #1a1a24;
+    --card: #16161f;
+    --border: rgba(255,255,255,0.07);
+    --accent: #c8f545;
+    --accent2: #7b5cfa;
+    --accent3: #ff6b6b;
+    --text: #f0f0f8;
+    --text2: #8888aa;
+    --text3: #5555777;
+    --radius: 20px;
+    --radius-sm: 12px;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; overflow:hidden; background:var(--bg); color:var(--text); font-family:'DM Sans', sans-serif; }
+
+  /* ─── SPLASH ─── */
+  #splash {
+    position:fixed; inset:0; background:var(--bg); display:flex; flex-direction:column;
+    align-items:center; justify-content:center; z-index:999; transition:opacity .5s ease;
+  }
+  #splash.hide { opacity:0; pointer-events:none; }
+  .splash-logo { font-family:'Syne',sans-serif; font-size:2.8rem; font-weight:800; letter-spacing:-1px; }
+  .splash-logo span { color:var(--accent); }
+  .splash-sub { color:var(--text2); margin-top:.5rem; font-size:.9rem; letter-spacing:2px; text-transform:uppercase; }
+  .splash-bar { margin-top:3rem; width:160px; height:2px; background:var(--bg3); border-radius:2px; overflow:hidden; }
+  .splash-fill { height:100%; width:0; background:var(--accent); border-radius:2px; animation:fill 2s ease forwards; }
+  @keyframes fill { to { width:100%; } }
+
+  /* ─── LAYOUT ─── */
+  #app { display:flex; flex-direction:column; height:100%; }
+  .screen { display:none; flex:1; overflow-y:auto; overscroll-behavior:contain; }
+  .screen.active { display:flex; flex-direction:column; }
+
+  /* ─── NAV ─── */
+  nav {
+    display:flex; background:var(--bg2); border-top:1px solid var(--border);
+    padding:0.5rem 0 calc(0.5rem + env(safe-area-inset-bottom));
+    flex-shrink:0;
+  }
+  .nav-btn {
+    flex:1; display:flex; flex-direction:column; align-items:center; gap:4px;
+    background:none; border:none; color:var(--text2); font-size:.65rem;
+    font-family:'DM Sans',sans-serif; letter-spacing:.5px; padding:.4rem 0;
+    cursor:pointer; transition:color .2s; text-transform:uppercase;
+  }
+  .nav-btn.active { color:var(--accent); }
+  .nav-icon { font-size:1.4rem; transition:transform .2s; }
+  .nav-btn.active .nav-icon { transform:scale(1.15); }
+
+  /* ─── HEADER ─── */
+  .header {
+    padding: calc(env(safe-area-inset-top) + 1.2rem) 1.5rem 1rem;
+    flex-shrink:0;
+  }
+  .header h1 { font-family:'Syne',sans-serif; font-size:1.8rem; font-weight:800; letter-spacing:-0.5px; }
+  .header h1 span { color:var(--accent); }
+  .header p { color:var(--text2); font-size:.85rem; margin-top:.3rem; }
+
+  /* ─── CARDS ─── */
+  .content { padding: 0 1.2rem 2rem; display:flex; flex-direction:column; gap:1rem; }
+  .card {
+    background:var(--card); border:1px solid var(--border); border-radius:var(--radius);
+    padding:1.3rem; transition:transform .15s;
+  }
+  .card-title { font-family:'Syne',sans-serif; font-size:.8rem; font-weight:700; color:var(--text2); letter-spacing:2px; text-transform:uppercase; margin-bottom:.8rem; }
+  
+  /* ─── FORMULARIO ─── */
+  .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:.8rem; }
+  .form-grid.full { grid-template-columns:1fr; }
+  .field { display:flex; flex-direction:column; gap:.4rem; }
+  .field label { font-size:.75rem; color:var(--text2); font-weight:500; letter-spacing:.5px; text-transform:uppercase; }
+  .field input, .field select {
+    background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius-sm);
+    color:var(--text); font-family:'DM Sans',sans-serif; font-size:.95rem; padding:.75rem 1rem;
+    outline:none; transition:border-color .2s; -webkit-appearance:none; appearance:none;
+  }
+  .field input:focus, .field select:focus { border-color:var(--accent); }
+  
+  /* ─── TAGS ─── */
+  .tag-group { display:flex; flex-wrap:wrap; gap:.5rem; }
+  .tag {
+    padding:.45rem .9rem; border-radius:50px; border:1px solid var(--border);
+    background:var(--bg3); color:var(--text2); font-size:.8rem; cursor:pointer;
+    transition:all .2s; font-family:'DM Sans',sans-serif;
+  }
+  .tag.selected { background:var(--accent); color:#0a0a0f; border-color:var(--accent); font-weight:600; }
+
+  /* ─── SLIDER ─── */
+  .slider-wrap { display:flex; align-items:center; gap:.8rem; }
+  .slider-wrap input[type=range] {
+    flex:1; -webkit-appearance:none; appearance:none; height:4px; background:var(--bg3);
+    border-radius:4px; outline:none;
+  }
+  .slider-wrap input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance:none; width:20px; height:20px; border-radius:50%;
+    background:var(--accent); cursor:pointer; border:2px solid var(--bg);
+  }
+  .slider-val { font-family:'Syne',sans-serif; font-weight:700; color:var(--accent); min-width:2.5rem; text-align:right; }
+
+  /* ─── BOTÓN PRINCIPAL ─── */
+  .btn-main {
+    background:var(--accent); color:#0a0a0f; border:none; border-radius:var(--radius);
+    font-family:'Syne',sans-serif; font-size:1rem; font-weight:700; letter-spacing:.5px;
+    padding:1rem; cursor:pointer; transition:all .2s; width:100%; text-transform:uppercase;
+  }
+  .btn-main:active { transform:scale(.97); }
+  .btn-main:disabled { opacity:.4; cursor:default; }
+  .btn-main.secondary { background:var(--bg3); color:var(--text); border:1px solid var(--border); }
+
+  /* ─── LOADING ─── */
+  .loading-wrap { display:flex; flex-direction:column; align-items:center; justify-content:center; padding:3rem 2rem; gap:1.5rem; flex:1; }
+  .spinner { width:56px; height:56px; border:3px solid var(--bg3); border-top-color:var(--accent); border-radius:50%; animation:spin 1s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .loading-wrap p { color:var(--text2); text-align:center; font-size:.9rem; }
+  .loading-wrap strong { color:var(--text); font-family:'Syne',sans-serif; font-size:1.1rem; display:block; margin-bottom:.3rem; }
+
+  /* ─── PLAN OUTPUT ─── */
+  .plan-section { margin-bottom:1.5rem; }
+  .plan-section-title {
+    display:flex; align-items:center; gap:.6rem; font-family:'Syne',sans-serif;
+    font-size:.75rem; font-weight:700; color:var(--text2); letter-spacing:2px;
+    text-transform:uppercase; margin-bottom:.8rem; padding-bottom:.6rem; border-bottom:1px solid var(--border);
+  }
+  .plan-section-title .dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+  .plan-text { font-size:.9rem; line-height:1.7; color:var(--text); white-space:pre-wrap; }
+  .plan-text b, .plan-text strong { color:var(--accent); font-weight:600; }
+
+  /* ─── STATS INICIO ─── */
+  .stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:.8rem; }
+  .stat-card {
+    background:var(--bg3); border-radius:var(--radius-sm); padding:1rem;
+    display:flex; flex-direction:column; gap:.3rem;
+  }
+  .stat-card .icon { font-size:1.4rem; }
+  .stat-card .val { font-family:'Syne',sans-serif; font-size:1.4rem; font-weight:800; }
+  .stat-card .lbl { font-size:.72rem; color:var(--text2); text-transform:uppercase; letter-spacing:.5px; }
+
+  /* ─── PERFIL AVATAR ─── */
+  .profile-hero {
+    background:linear-gradient(135deg, var(--accent2) 0%, var(--accent) 100%);
+    border-radius:var(--radius); padding:1.5rem; display:flex; align-items:center; gap:1rem;
+    margin-bottom:1rem;
+  }
+  .avatar { width:60px; height:60px; border-radius:50%; background:rgba(0,0,0,.3); display:flex; align-items:center; justify-content:center; font-size:1.8rem; flex-shrink:0; }
+  .profile-info .name { font-family:'Syne',sans-serif; font-size:1.2rem; font-weight:800; color:#fff; }
+  .profile-info .sub { font-size:.8rem; color:rgba(255,255,255,.7); margin-top:.2rem; }
+
+  /* ─── EMPTY STATE ─── */
+  .empty-state { display:flex; flex-direction:column; align-items:center; justify-content:center; padding:3rem 2rem; gap:1rem; text-align:center; flex:1; }
+  .empty-state .e-icon { font-size:4rem; opacity:.4; }
+  .empty-state p { color:var(--text2); font-size:.9rem; line-height:1.6; }
+
+  /* ─── CHIPS OBJETIVOS ─── */
+  .objective-card {
+    background:var(--bg3); border-radius:var(--radius-sm); padding:1rem;
+    display:flex; align-items:center; gap:.8rem; cursor:pointer; border:1px solid transparent;
+    transition:all .2s;
+  }
+  .objective-card.selected { border-color:var(--accent); background:rgba(200,245,69,.07); }
+  .objective-card .o-icon { font-size:1.6rem; width:44px; text-align:center; }
+  .objective-card .o-text .o-title { font-weight:600; font-size:.95rem; }
+  .objective-card .o-text .o-sub { font-size:.78rem; color:var(--text2); margin-top:.15rem; }
+
+  /* ─── PROGRESS BAR ─── */
+  .prog-bar { height:6px; background:var(--bg3); border-radius:6px; overflow:hidden; margin-bottom:1.5rem; }
+  .prog-fill { height:100%; background:var(--accent); border-radius:6px; transition:width .4s ease; }
+  .prog-label { font-size:.75rem; color:var(--text2); margin-bottom:.5rem; text-align:right; }
+
+  /* ─── TABS DE PLAN ─── */
+  .plan-tabs { display:flex; gap:.5rem; margin-bottom:1rem; overflow-x:auto; padding-bottom:.2rem; scrollbar-width:none; }
+  .plan-tabs::-webkit-scrollbar { display:none; }
+  .plan-tab {
+    padding:.5rem 1rem; border-radius:50px; border:1px solid var(--border);
+    background:var(--bg3); color:var(--text2); font-size:.8rem; cursor:pointer;
+    white-space:nowrap; font-family:'DM Sans',sans-serif; transition:all .2s;
+  }
+  .plan-tab.active { background:var(--accent); color:#0a0a0f; border-color:var(--accent); font-weight:600; }
+
+  /* ─── BADGE ─── */
+  .badge { display:inline-block; padding:.2rem .6rem; border-radius:50px; font-size:.7rem; font-weight:600; }
+  .badge.green { background:rgba(200,245,69,.15); color:var(--accent); }
+  .badge.purple { background:rgba(123,92,250,.15); color:var(--accent2); }
+  .badge.red { background:rgba(255,107,107,.15); color:var(--accent3); }
+
+  /* ─── CHAT ─── */
+  .chat-messages { flex:1; overflow-y:auto; padding:1rem 1.2rem; display:flex; flex-direction:column; gap:.8rem; }
+  .msg { max-width:88%; padding:.8rem 1rem; border-radius:16px; font-size:.9rem; line-height:1.6; }
+  .msg.user { align-self:flex-end; background:var(--accent); color:#0a0a0f; border-bottom-right-radius:4px; font-weight:500; }
+  .msg.ai { align-self:flex-start; background:var(--card); border:1px solid var(--border); color:var(--text); border-bottom-left-radius:4px; }
+  .msg.ai.loading-msg { opacity:.6; }
+  .chat-input-wrap {
+    padding:.8rem 1.2rem calc(.8rem + env(safe-area-inset-bottom)); 
+    background:var(--bg2); border-top:1px solid var(--border); display:flex; gap:.6rem;
+  }
+  .chat-input {
+    flex:1; background:var(--bg3); border:1px solid var(--border); border-radius:50px;
+    color:var(--text); font-family:'DM Sans',sans-serif; font-size:.9rem;
+    padding:.7rem 1.1rem; outline:none; transition:border-color .2s;
+  }
+  .chat-input:focus { border-color:var(--accent); }
+  .chat-send {
+    width:42px; height:42px; border-radius:50%; background:var(--accent); border:none;
+    color:#0a0a0f; font-size:1.1rem; cursor:pointer; display:flex; align-items:center;
+    justify-content:center; flex-shrink:0; transition:all .2s;
+  }
+  .chat-send:active { transform:scale(.9); }
+  .chat-send:disabled { opacity:.4; }
+</style>
+</head>
+<body>
+
+<div id="splash">
+  <div class="splash-logo">Fit<span>Plan</span> AI</div>
+  <div class="splash-sub">Tu entrenador personal con IA</div>
+  <div class="splash-bar"><div class="splash-fill"></div></div>
+</div>
+
+<div id="app">
+  <!-- ════ PANTALLA: INICIO ════ -->
+  <div class="screen active" id="screen-home">
+    <div class="header">
+      <h1>Hola, <span id="user-name">Atleta</span> 👋</h1>
+      <p id="home-subtitle">Completa tu perfil para generar tu plan</p>
+    </div>
+    <div class="content" id="home-content">
+      <!-- Se rellena dinámicamente -->
+    </div>
+  </div>
+
+  <!-- ════ PANTALLA: PERFIL / WIZARD ════ -->
+  <div class="screen" id="screen-profile">
+    <div class="header">
+      <h1>Tu <span>Perfil</span></h1>
+      <p>Datos corporales y objetivos</p>
+    </div>
+    <div class="content">
+      <div class="prog-label" id="step-label">Paso 1 de 3</div>
+      <div class="prog-bar"><div class="prog-fill" id="prog-fill" style="width:33%"></div></div>
+
+      <!-- STEP 1: Datos físicos -->
+      <div id="step1">
+        <div class="card">
+          <div class="card-title">📏 Datos Físicos</div>
+          <div class="form-grid">
+            <div class="field">
+              <label>Nombre</label>
+              <input type="text" id="f-name" placeholder="Tu nombre">
+            </div>
+            <div class="field">
+              <label>Edad</label>
+              <input type="number" id="f-age" placeholder="años" min="10" max="100">
+            </div>
+            <div class="field">
+              <label>Peso (kg)</label>
+              <input type="number" id="f-weight" placeholder="70" min="30" max="300" step="0.1">
+            </div>
+            <div class="field">
+              <label>Altura (cm)</label>
+              <input type="number" id="f-height" placeholder="175" min="100" max="250">
+            </div>
+            <div class="field">
+              <label>Sexo</label>
+              <select id="f-sex">
+                <option value="">Seleccionar</option>
+                <option value="hombre">Hombre</option>
+                <option value="mujer">Mujer</option>
+                <option value="otro">Prefiero no decir</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>% Grasa corporal</label>
+              <input type="number" id="f-fat" placeholder="estimado" min="3" max="60">
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">🏃 Nivel de Actividad</div>
+          <div class="tag-group" id="activity-tags">
+            <div class="tag" data-val="sedentario">🪑 Sedentario</div>
+            <div class="tag" data-val="ligero">🚶 Ligero</div>
+            <div class="tag" data-val="moderado">🏃 Moderado</div>
+            <div class="tag" data-val="activo">💪 Activo</div>
+            <div class="tag" data-val="muy_activo">🔥 Muy activo</div>
+          </div>
+        </div>
+
+        <button class="btn-main" onclick="goStep(2)">Siguiente →</button>
+      </div>
+
+      <!-- STEP 2: Salud y condición -->
+      <div id="step2" style="display:none">
+        <div class="card">
+          <div class="card-title">❤️ Salud</div>
+          <div class="form-grid">
+            <div class="field">
+              <label>Tensión arterial</label>
+              <select id="f-bp">
+                <option value="normal">Normal</option>
+                <option value="alta">Alta</option>
+                <option value="baja">Baja</option>
+                <option value="no_se">No sé</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>FC reposo (bpm)</label>
+              <input type="number" id="f-hr" placeholder="60–80" min="30" max="120">
+            </div>
+          </div>
+          <div style="margin-top:.8rem">
+            <div class="field full">
+              <label>Lesiones / Limitaciones</label>
+              <input type="text" id="f-injuries" placeholder="Ej: rodilla derecha, lumbar...">
+            </div>
+          </div>
+          <div style="margin-top:.8rem">
+            <div class="field full">
+              <label>Condiciones médicas relevantes</label>
+              <input type="text" id="f-medical" placeholder="Ej: diabetes, asma... o ninguna">
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">😴 Hábitos</div>
+          <div class="field" style="margin-bottom:.8rem">
+            <label>Horas de sueño</label>
+            <div class="slider-wrap">
+              <input type="range" id="f-sleep" min="4" max="12" value="7" oninput="document.getElementById('sleep-val').textContent=this.value+'h'">
+              <div class="slider-val" id="sleep-val">7h</div>
+            </div>
+          </div>
+          <div class="field">
+            <label>Nivel de estrés</label>
+            <div class="slider-wrap">
+              <input type="range" id="f-stress" min="1" max="10" value="5" oninput="document.getElementById('stress-val').textContent=this.value+'/10'">
+              <div class="slider-val" id="stress-val">5/10</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:.8rem">
+          <button class="btn-main secondary" onclick="goStep(1)">← Atrás</button>
+          <button class="btn-main" onclick="goStep(3)">Siguiente →</button>
+        </div>
+      </div>
+
+      <!-- STEP 3: Objetivos -->
+      <div id="step3" style="display:none">
+        <div class="card">
+          <div class="card-title">🎯 Objetivo Principal</div>
+          <div style="display:flex;flex-direction:column;gap:.6rem" id="objectives">
+            <div class="objective-card" data-val="perder_grasa" onclick="selectObj(this)">
+              <div class="o-icon">🔥</div>
+              <div class="o-text">
+                <div class="o-title">Perder grasa</div>
+                <div class="o-sub">Definición y reducción de peso</div>
+              </div>
+            </div>
+            <div class="objective-card" data-val="ganar_musculo" onclick="selectObj(this)">
+              <div class="o-icon">💪</div>
+              <div class="o-text">
+                <div class="o-title">Ganar músculo</div>
+                <div class="o-sub">Hipertrofia y volumen</div>
+              </div>
+            </div>
+            <div class="objective-card" data-val="mejorar_resistencia" onclick="selectObj(this)">
+              <div class="o-icon">🚴</div>
+              <div class="o-text">
+                <div class="o-title">Mejorar resistencia</div>
+                <div class="o-sub">Cardio, VO2max y fondo</div>
+              </div>
+            </div>
+            <div class="objective-card" data-val="salud_general" onclick="selectObj(this)">
+              <div class="o-icon">🌿</div>
+              <div class="o-text">
+                <div class="o-title">Salud general</div>
+                <div class="o-sub">Bienestar, movilidad y vitalidad</div>
+              </div>
+            </div>
+            <div class="objective-card" data-val="rendimiento" onclick="selectObj(this)">
+              <div class="o-icon">🏆</div>
+              <div class="o-text">
+                <div class="o-title">Rendimiento deportivo</div>
+                <div class="o-sub">Competición y mejora técnica</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">🏋️ Equipamiento disponible</div>
+          <div class="tag-group" id="equip-tags">
+            <div class="tag" data-val="sin_equipo">🏠 Sin equipo</div>
+            <div class="tag" data-val="mancuernas">🏋️ Mancuernas</div>
+            <div class="tag" data-val="gimnasio">🏟️ Gimnasio</div>
+            <div class="tag" data-val="bicicleta">🚴 Bicicleta</div>
+            <div class="tag" data-val="banda_elastica">〰️ Bandas</div>
+            <div class="tag" data-val="barra">🔩 Barra</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">📅 Disponibilidad semanal</div>
+          <div class="field">
+            <label>Días por semana</label>
+            <div class="slider-wrap">
+              <input type="range" id="f-days" min="1" max="7" value="4" oninput="document.getElementById('days-val').textContent=this.value+' días'">
+              <div class="slider-val" id="days-val">4 días</div>
+            </div>
+          </div>
+          <div class="field" style="margin-top:.8rem">
+            <label>Minutos por sesión</label>
+            <div class="slider-wrap">
+              <input type="range" id="f-mins" min="15" max="120" step="5" value="60" oninput="document.getElementById('mins-val').textContent=this.value+'min'">
+              <div class="slider-val" id="mins-val">60min</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">🥗 Preferencias nutricionales</div>
+          <div class="tag-group" id="diet-tags">
+            <div class="tag" data-val="omnivoro">🍖 Omnívoro</div>
+            <div class="tag" data-val="vegetariano">🥦 Vegetariano</div>
+            <div class="tag" data-val="vegano">🌱 Vegano</div>
+            <div class="tag" data-val="sin_gluten">🌾 Sin gluten</div>
+            <div class="tag" data-val="sin_lactosa">🥛 Sin lactosa</div>
+            <div class="tag" data-val="mediterranea">🫒 Mediterránea</div>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:.8rem">
+          <button class="btn-main secondary" onclick="goStep(2)">← Atrás</button>
+          <button class="btn-main" id="btn-generate" onclick="generatePlan()">⚡ Generar mi plan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════ PANTALLA: PLAN ════ -->
+  <div class="screen" id="screen-plan">
+    <div class="header">
+      <h1>Tu <span>Plan</span></h1>
+      <p id="plan-subtitle">Personalizado con IA</p>
+    </div>
+    <div class="content" id="plan-content">
+      <div class="empty-state">
+        <div class="e-icon">📋</div>
+        <p>Completa tu perfil para generar<br>tu plan personalizado</p>
+        <button class="btn-main" style="margin-top:.5rem" onclick="navTo('profile')">Ir a Perfil →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════ PANTALLA: CHAT ════ -->
+  <div class="screen" id="screen-chat" style="overflow:hidden;">
+    <div class="header" style="flex-shrink:0">
+      <h1>Coach <span>IA</span></h1>
+      <p>Pregúntame lo que quieras</p>
+    </div>
+    <div class="chat-messages" id="chat-messages">
+      <div class="msg ai">¡Hola! Soy tu coach de IA. Puedo ayudarte con dudas sobre tu plan, nutrición, ejercicios o cualquier aspecto de tu salud. ¿En qué te ayudo hoy? 💪</div>
+    </div>
+    <div class="chat-input-wrap">
+      <input class="chat-input" id="chat-input" type="text" placeholder="Escribe tu pregunta..." 
+        onkeydown="if(event.key==='Enter')sendChat()">
+      <button class="chat-send" id="chat-send" onclick="sendChat()">➤</button>
+    </div>
+  </div>
+
+  <!-- ════ NAV ════ -->
+  <nav>
+    <button class="nav-btn active" id="nav-home" onclick="navTo('home')">
+      <span class="nav-icon">🏠</span>Inicio
+    </button>
+    <button class="nav-btn" id="nav-profile" onclick="navTo('profile')">
+      <span class="nav-icon">👤</span>Perfil
+    </button>
+    <button class="nav-btn" id="nav-plan" onclick="navTo('plan')">
+      <span class="nav-icon">📋</span>Plan
+    </button>
+    <button class="nav-btn" id="nav-chat" onclick="navTo('chat')">
+      <span class="nav-icon">💬</span>Coach
+    </button>
+  </nav>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════
+let state = {
+  activity: '', objective: '', equipment: [], diet: [],
+  plan: null, step: 1
+};
+
+// Load saved state
+const saved = localStorage.getItem('fitplan_state');
+if (saved) { try { state = {...state, ...JSON.parse(saved)}; } catch(e){} }
+
+function saveState() {
+  localStorage.setItem('fitplan_state', JSON.stringify(state));
+}
+
+// ══════════════════════════════════════════
+//  SPLASH
+// ══════════════════════════════════════════
+setTimeout(() => {
+  document.getElementById('splash').classList.add('hide');
+  renderHome();
+  // Restore form if data saved
+  if (state.plan) renderPlan(state.plan);
+}, 2200);
+
+// ══════════════════════════════════════════
+//  NAVEGACIÓN
+// ══════════════════════════════════════════
+function navTo(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+  document.getElementById('nav-' + id).classList.add('active');
+  if (id === 'home') renderHome();
+}
+
+// ══════════════════════════════════════════
+//  HOME
+// ══════════════════════════════════════════
+function renderHome() {
+  const name = document.getElementById('f-name')?.value || state.name || 'Atleta';
+  document.getElementById('user-name').textContent = name;
+  const content = document.getElementById('home-content');
+
+  if (!state.plan) {
+    document.getElementById('home-subtitle').textContent = 'Completa tu perfil para generar tu plan';
+    content.innerHTML = `
+      <div class="card" style="background:linear-gradient(135deg,rgba(123,92,250,.15),rgba(200,245,69,.08));border-color:rgba(200,245,69,.2)">
+        <div style="font-size:2rem;margin-bottom:.8rem">⚡</div>
+        <div style="font-family:'Syne',sans-serif;font-size:1.1rem;font-weight:700;margin-bottom:.5rem">Empieza tu transformación</div>
+        <div style="color:var(--text2);font-size:.85rem;line-height:1.6;margin-bottom:1rem">Introduce tus datos físicos y objetivos para que la IA cree un plan 100% personalizado de ejercicio, nutrición y mejora.</div>
+        <button class="btn-main" onclick="navTo('profile')">Crear mi plan →</button>
+      </div>
+      <div class="card">
+        <div class="card-title">✨ Qué obtendrás</div>
+        <div style="display:flex;flex-direction:column;gap:.7rem">
+          ${['🏋️ Rutina de ejercicios semanal adaptada','🥗 Plan nutricional con macros calculados','💊 Suplementación recomendada','😴 Estrategias de recuperación','📈 Progresión a 12 semanas'].map(t=>`<div style="display:flex;align-items:center;gap:.8rem;font-size:.88rem">${t}</div>`).join('')}
+        </div>
+      </div>`;
+  } else {
+    document.getElementById('home-subtitle').textContent = 'Tu plan está listo 🎯';
+    const obj = state.objective || 'tu objetivo';
+    content.innerHTML = `
+      <div class="profile-hero">
+        <div class="avatar">💪</div>
+        <div class="profile-info">
+          <div class="name">${name}</div>
+          <div class="sub">${obj.replace(/_/g,' ')} · Plan activo</div>
+        </div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="icon">⚖️</div><div class="val">${state.weight||'--'} kg</div><div class="lbl">Peso</div></div>
+        <div class="stat-card"><div class="icon">📏</div><div class="val">${state.height||'--'} cm</div><div class="lbl">Altura</div></div>
+        <div class="stat-card"><div class="icon">🔥</div><div class="val">${state.kcal||'--'}</div><div class="lbl">kcal/día</div></div>
+        <div class="stat-card"><div class="icon">📅</div><div class="val">${state.days||'--'}d/sem</div><div class="lbl">Entrenos</div></div>
+      </div>
+      <button class="btn-main" onclick="navTo('plan')">Ver mi plan completo →</button>
+      <button class="btn-main secondary" onclick="navTo('chat')">💬 Preguntar al Coach IA</button>
+      <button class="btn-main secondary" style="opacity:.6;font-size:.8rem" onclick="resetPlan()">🔄 Regenerar plan</button>`;
+  }
+}
+
+// ══════════════════════════════════════════
+//  WIZARD STEPS
+// ══════════════════════════════════════════
+function goStep(n) {
+  document.getElementById('step' + state.step).style.display = 'none';
+  state.step = n;
+  document.getElementById('step' + n).style.display = '';
+  document.getElementById('step-label').textContent = `Paso ${n} de 3`;
+  document.getElementById('prog-fill').style.width = (n/3*100) + '%';
+  document.getElementById('screen-profile').scrollTo(0,0);
+}
+
+// ──── Tags seleccionables ────
+document.querySelectorAll('#activity-tags .tag').forEach(t => {
+  t.onclick = () => {
+    document.querySelectorAll('#activity-tags .tag').forEach(x=>x.classList.remove('selected'));
+    t.classList.add('selected'); state.activity = t.dataset.val;
+  };
+});
+document.querySelectorAll('#equip-tags .tag').forEach(t => {
+  t.onclick = () => {
+    t.classList.toggle('selected');
+    state.equipment = [...document.querySelectorAll('#equip-tags .tag.selected')].map(x=>x.dataset.val);
+  };
+});
+document.querySelectorAll('#diet-tags .tag').forEach(t => {
+  t.onclick = () => {
+    t.classList.toggle('selected');
+    state.diet = [...document.querySelectorAll('#diet-tags .tag.selected')].map(x=>x.dataset.val);
+  };
+});
+function selectObj(el) {
+  document.querySelectorAll('.objective-card').forEach(x=>x.classList.remove('selected'));
+  el.classList.add('selected'); state.objective = el.dataset.val;
+}
+
+// Restore tag selections
+window.addEventListener('load', () => {
+  if (state.activity) {
+    document.querySelector(`#activity-tags .tag[data-val="${state.activity}"]`)?.classList.add('selected');
+  }
+  if (state.objective) {
+    document.querySelector(`.objective-card[data-val="${state.objective}"]`)?.classList.add('selected');
+  }
+  (state.equipment||[]).forEach(v => document.querySelector(`#equip-tags .tag[data-val="${v}"]`)?.classList.add('selected'));
+  (state.diet||[]).forEach(v => document.querySelector(`#diet-tags .tag[data-val="${v}"]`)?.classList.add('selected'));
+});
+
+// ══════════════════════════════════════════
+//  CALCULAR MÉTRICAS
+// ══════════════════════════════════════════
+function calcMetrics(p) {
+  const w = parseFloat(p.weight), h = parseFloat(p.height), a = parseInt(p.age);
+  const sex = p.sex;
+  if (!w || !h || !a) return {};
+  const bmi = (w / Math.pow(h/100, 2)).toFixed(1);
+  let bmr = sex === 'mujer'
+    ? 447.593 + (9.247*w) + (3.098*h) - (4.330*a)
+    : 88.362 + (13.397*w) + (4.799*h) - (5.677*a);
+  const mults = {sedentario:1.2,ligero:1.375,moderado:1.55,activo:1.725,muy_activo:1.9};
+  const tdee = Math.round(bmr * (mults[p.activity]||1.55));
+  return { bmi, bmr: Math.round(bmr), tdee };
+}
+
+// ══════════════════════════════════════════
+//  GENERAR PLAN CON IA
+// ══════════════════════════════════════════
+async function generatePlan() {
+  const p = {
+    name: document.getElementById('f-name').value,
+    age: document.getElementById('f-age').value,
+    weight: document.getElementById('f-weight').value,
+    height: document.getElementById('f-height').value,
+    sex: document.getElementById('f-sex').value,
+    fat: document.getElementById('f-fat').value,
+    bp: document.getElementById('f-bp').value,
+    hr: document.getElementById('f-hr').value,
+    injuries: document.getElementById('f-injuries').value,
+    medical: document.getElementById('f-medical').value,
+    sleep: document.getElementById('f-sleep').value,
+    stress: document.getElementById('f-stress').value,
+    activity: state.activity,
+    objective: state.objective,
+    equipment: state.equipment,
+    diet: state.diet,
+    days: document.getElementById('f-days').value,
+    mins: document.getElementById('f-mins').value,
+  };
+
+  if (!p.weight || !p.height || !p.age) {
+    alert('Por favor completa al menos: peso, altura y edad'); return;
+  }
+  if (!state.objective) {
+    alert('Selecciona tu objetivo principal'); return;
+  }
+
+  const metrics = calcMetrics(p);
+  let kcalTarget = metrics.tdee || 2000;
+  if (p.objective === 'perder_grasa') kcalTarget -= 400;
+  if (p.objective === 'ganar_musculo') kcalTarget += 300;
+
+  // Save to state
+  Object.assign(state, p, { kcal: kcalTarget, ...metrics });
+  state.name = p.name;
+  saveState();
+
+  // Show loading
+  navTo('plan');
+  document.getElementById('plan-content').innerHTML = `
+    <div class="loading-wrap">
+      <div class="spinner"></div>
+      <div><strong>Generando tu plan personalizado…</strong><p>La IA está analizando tus datos y creando un plan a tu medida. Esto puede tardar unos segundos.</p></div>
+    </div>`;
+
+  const prompt = `Eres un coach de fitness y nutricionista experto. Genera un plan personalizado COMPLETO en español para este usuario.
+
+DATOS DEL USUARIO:
+- Nombre: ${p.name || 'Usuario'}
+- Edad: ${p.age} años | Sexo: ${p.sex} | Peso: ${p.weight}kg | Altura: ${p.height}cm
+- % Grasa estimado: ${p.fat || 'desconocido'}%
+- Tensión arterial: ${p.bp} | FC reposo: ${p.hr || 'no indicada'} bpm
+- Lesiones/limitaciones: ${p.injuries || 'ninguna'}
+- Condiciones médicas: ${p.medical || 'ninguna'}
+- Sueño: ${p.sleep}h/noche | Estrés: ${p.stress}/10
+- Nivel actividad: ${p.activity || 'moderado'}
+- Objetivo principal: ${p.objective?.replace(/_/g,' ')}
+- Equipamiento: ${p.equipment?.join(', ') || 'sin equipo especificado'}
+- Dieta: ${p.diet?.join(', ') || 'omnívora'}
+- Disponibilidad: ${p.days} días/semana, ${p.mins} minutos/sesión
+- IMC calculado: ${metrics.bmi} | TDEE: ${metrics.tdee} kcal | Objetivo kcal: ${kcalTarget} kcal
+
+GENERA EL PLAN CON ESTAS SECCIONES EXACTAS (usa emojis y formato claro):
+
+### 📊 ANÁLISIS INICIAL
+Breve análisis del perfil, puntos fuertes y áreas de mejora. Incluye valoración del IMC y metabolismo.
+
+### 🏋️ PLAN DE ENTRENAMIENTO SEMANAL
+Especifica exactamente qué hacer cada día (incluyendo días de descanso). Para cada sesión de entrenamiento, lista los ejercicios con series, repeticiones y descansos. Adapta a la disponibilidad de equipamiento y limitaciones.
+
+### 🥗 PLAN NUTRICIONAL
+- Calorías diarias objetivo y distribución de macros (proteínas/carbohidratos/grasas en gramos)
+- Timing nutricional (qué comer antes/después de entrenar)
+- Ejemplo de menú para un día completo con cantidades
+- Alimentos recomendados y a evitar según objetivo y preferencias dietéticas
+
+### 💊 SUPLEMENTACIÓN RECOMENDADA
+Lista 3-5 suplementos concretos con dosis, momento de toma y justificación (solo si son apropiados para el perfil).
+
+### 😴 RECUPERACIÓN Y HÁBITOS
+Estrategias de descanso, gestión del estrés, movilidad y hábitos de salud adaptados al perfil.
+
+### 📈 PROGRESIÓN A 12 SEMANAS
+Describe brevemente la evolución esperada por fases (semanas 1-4, 5-8, 9-12) con objetivos concretos.
+
+### ⚠️ PRECAUCIONES ESPECÍFICAS
+Indicaciones importantes dado el perfil de salud del usuario.
+
+Sé específico, práctico y motivador. Usa el nombre del usuario.`;
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    const data = await resp.json();
+    const text = data.content?.find(b => b.type === 'text')?.text || 'No se pudo generar el plan.';
+    state.plan = text; saveState();
+    renderPlan(text);
+  } catch(e) {
+    document.getElementById('plan-content').innerHTML = `
+      <div class="empty-state">
+        <div class="e-icon">⚠️</div>
+        <p>Error al generar el plan. Comprueba tu conexión e inténtalo de nuevo.</p>
+        <button class="btn-main" style="margin-top:.5rem" onclick="navTo('profile')">Volver al perfil</button>
+      </div>`;
+  }
+}
+
+// ══════════════════════════════════════════
+//  RENDERIZAR PLAN
+// ══════════════════════════════════════════
+function renderPlan(text) {
+  // Parse sections
+  const sections = [
+    { key: '📊 ANÁLISIS INICIAL', icon: '📊', color: '#7b5cfa', label: 'Análisis' },
+    { key: '🏋️ PLAN DE ENTRENAMIENTO SEMANAL', icon: '🏋️', color: '#c8f545', label: 'Entreno' },
+    { key: '🥗 PLAN NUTRICIONAL', icon: '🥗', color: '#ff6b6b', label: 'Nutrición' },
+    { key: '💊 SUPLEMENTACIÓN RECOMENDADA', icon: '💊', color: '#ffa500', label: 'Suplementos' },
+    { key: '😴 RECUPERACIÓN Y HÁBITOS', icon: '😴', color: '#00d4ff', label: 'Recuperación' },
+    { key: '📈 PROGRESIÓN A 12 SEMANAS', icon: '📈', color: '#c8f545', label: 'Progresión' },
+    { key: '⚠️ PRECAUCIONES ESPECÍFICAS', icon: '⚠️', color: '#ff6b6b', label: 'Precauciones' },
+  ];
+
+  let parsed = {};
+  let remaining = text;
+  for (let i = 0; i < sections.length; i++) {
+    const s = sections[i];
+    const nextKey = sections[i+1]?.key;
+    const re = new RegExp(`###\\s*${s.key.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}([\\s\\S]*?)(?=###\\s*${nextKey ? nextKey.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') : '$'}|$)`, 'i');
+    const m = remaining.match(re);
+    if (m) parsed[s.key] = m[1].trim();
+  }
+
+  // Tabs
+  const tabs = sections.filter(s => parsed[s.key]);
+  let activeTab = tabs[0]?.key;
+
+  function formatText(t) {
+    if (!t) return '<p style="color:var(--text2)">No disponible</p>';
+    return t
+      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*(.*?)\*/g, '<em>$1</em>')
+      .replace(/^- /gm, '• ')
+      .replace(/\n/g, '<br>');
+  }
+
+  function render() {
+    const s = sections.find(x=>x.key===activeTab);
+    return `
+      <div class="plan-tabs">${tabs.map(t => `
+        <div class="plan-tab${t.key===activeTab?' active':''}" onclick="window._setTab('${t.key}')">${t.icon} ${t.label}</div>
+      `).join('')}</div>
+      <div class="card">
+        <div class="plan-section-title">
+          <div class="dot" style="background:${s?.color||'var(--accent)'}"></div>
+          ${activeTab}
+        </div>
+        <div class="plan-text">${formatText(parsed[activeTab])}</div>
+      </div>
+      <button class="btn-main secondary" style="font-size:.8rem" onclick="resetPlan()">🔄 Crear nuevo plan</button>
+    `;
+  }
+
+  window._setTab = (k) => {
+    activeTab = k;
+    document.getElementById('plan-content').innerHTML = render();
+  };
+
+  document.getElementById('plan-subtitle').textContent = `${state.objective?.replace(/_/g,' ')} · Semana 1`;
+  document.getElementById('plan-content').innerHTML = render();
+  renderHome();
+}
+
+// ══════════════════════════════════════════
+//  CHAT
+// ══════════════════════════════════════════
+async function sendChat() {
+  const input = document.getElementById('chat-input');
+  const msg = input.value.trim();
+  if (!msg) return;
+  input.value = '';
+  document.getElementById('chat-send').disabled = true;
+
+  const msgs = document.getElementById('chat-messages');
+  msgs.innerHTML += `<div class="msg user">${escHtml(msg)}</div>`;
+  msgs.innerHTML += `<div class="msg ai loading-msg" id="typing">✦ Pensando…</div>`;
+  msgs.scrollTop = msgs.scrollHeight;
+
+  const contextStr = state.plan ? `Contexto del usuario: Nombre: ${state.name}, Objetivo: ${state.objective}, Peso: ${state.weight}kg, Altura: ${state.height}cm. Plan ya generado: ${state.plan.substring(0,800)}...` : 'El usuario aún no ha generado un plan.';
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: `Eres un coach de fitness y nutricionista experto y cercano. Responde en español, de forma concisa y práctica. ${contextStr}`,
+        messages: [{ role: 'user', content: msg }]
+      })
+    });
+    const data = await resp.json();
+    const reply = data.content?.find(b=>b.type==='text')?.text || 'No pude obtener respuesta.';
+    document.getElementById('typing').outerHTML = `<div class="msg ai">${escHtml(reply)}</div>`;
+  } catch(e) {
+    document.getElementById('typing').outerHTML = `<div class="msg ai">⚠️ Error de conexión. Inténtalo de nuevo.</div>`;
+  }
+  msgs.scrollTop = msgs.scrollHeight;
+  document.getElementById('chat-send').disabled = false;
+}
+
+function escHtml(t) {
+  return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+}
+
+function resetPlan() {
+  state.plan = null; saveState();
+  navTo('profile');
+  renderHome();
+}
+
+// ══════════════════════════════════════════
+//  PWA: SERVICE WORKER + INSTALL PROMPT
+// ══════════════════════════════════════════
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  });
+}
+
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  // Show install banner after 5s if not already installed
+  setTimeout(() => {
+    if (!window.matchMedia('(display-mode: standalone)').matches) {
+      showInstallBanner();
+    }
+  }, 5000);
+});
+
+function showInstallBanner() {
+  if (document.getElementById('install-banner')) return;
+  const banner = document.createElement('div');
+  banner.id = 'install-banner';
+  banner.style.cssText = `position:fixed;bottom:80px;left:1rem;right:1rem;background:#1a1a24;border:1px solid rgba(200,245,69,.3);border-radius:16px;padding:1rem;display:flex;align-items:center;gap:.8rem;z-index:500;box-shadow:0 8px 32px rgba(0,0,0,.5)`;
+  banner.innerHTML = `
+    <div style="font-size:1.8rem">📲</div>
+    <div style="flex:1">
+      <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:.9rem">Instalar FitPlan AI</div>
+      <div style="font-size:.75rem;color:#8888aa;margin-top:.1rem">Acceso rápido desde tu pantalla de inicio</div>
+    </div>
+    <button onclick="installApp()" style="background:#c8f545;color:#0a0a0f;border:none;border-radius:10px;padding:.5rem .9rem;font-family:'Syne',sans-serif;font-weight:700;font-size:.8rem;cursor:pointer">Instalar</button>
+    <button onclick="this.parentElement.remove()" style="background:none;border:none;color:#8888aa;font-size:1.2rem;cursor:pointer;padding:.2rem">✕</button>
+  `;
+  document.body.appendChild(banner);
+}
+
+async function installApp() {
+  document.getElementById('install-banner')?.remove();
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    deferredPrompt = null;
+  }
+}
+</script>
+</body>
+</html>
